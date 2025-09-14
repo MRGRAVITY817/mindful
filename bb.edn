@@ -1,0 +1,21 @@
+{:paths ["scripts"]
+ :pods  {org.babashka/fswatcher {:version "0.0.5"}}
+ :tasks {:requires ([babashka.fs :as fs]
+                    [pod.babashka.fswatcher :as fw])
+         :init (do
+                 (def src-css "src/mindful/styles/main.css")
+                 (def out-css "resources/public/css/bundle.css"))
+
+         css:bundle {:doc "Bundle CSS using Lightning CSS"
+                     :task (do
+                             (fs/create-dirs (fs/parent out-css))
+                             (shell "npx lightningcss-cli --bundle"
+                                    src-css "--output-file" out-css "--minify")
+                             (println "CSS bundled to" out-css))}
+
+         css:watch {:doc "Watch CSS files for changes and rebuild"
+                    :depends [css:bundle]
+                    :task (do (fw/watch "src/mindful/styles"
+                                        (fn [_event] (run 'css:bundle))
+                                        {:recursive true})
+                              (deref (promise)))}}}
